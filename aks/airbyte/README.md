@@ -953,6 +953,46 @@ access_token = ::Services::Airbyte::AccessToken.call
 
 Staging uses `db:prepare`, so the queue is not wiped. A policy tag failure does not fail the Terraform deploy, so check the worker logs after each deploy.
 
+### The replication slot is missing
+
+The sync fails with `Expected exactly one replication slot but found 0`.
+
+The slot is created by the `airbyte-database-setup` Kubernetes job, not by a Terraform resource that tracks the slot. The job name comes from a hash of the SQL, so Terraform runs the job again only if the SQL changes or the job is missing from the cluster. If something drops the slot (the WAL monitor, a failover, or a restart of an in-cluster review database), `terraform apply` does not recreate it.
+
+To recreate it:
+
+1. Delete the completed job: `kubectl delete job -n <namespace> <service_short>-<environment>-ab-db-init-<hash>`.
+2. Deploy again, or apply only the job with `-target=module.airbyte[0].kubernetes_job.airbyte-database-setup`. The SQL is safe to run again: it only creates what is missing.
+3. Run `AirbyteDeployJob` again (see below). The stream-update job is not recreated if the image did not change.
+
+On a review app with in-cluster Postgres, a pod restart can wipe the whole database, not only the slot. The deploy then fails with `Invalid stream found. The list of valid streams include: [airbyte_heartbeat]`, and migrations cannot run because they wait for the connection. Run `rails db:prepare` once in the web pod, then deploy again.
+
+### `Invalid fields selected` after a column is dropped
+
+The deploy fails on `airbyte_connection.connection` with `Invalid fields selected for stream <table>`.
+
+The connection on the Airbyte server still selects a column that no longer exists. This happens when a refresh failed silently (see "Failures can be silent") after the column was removed from `config/analytics.yml`, and a later migration then dropped the column. Run `ConnectionRefresh` by hand (see "Run the checks by hand in a pod"), then deploy again.
+
+### Checks take 30 minutes and then fail
+
+Every source check logs `SOURCE CHECK: Failed` about 30 minutes after `SOURCE CHECK: Starting`, Airbyte disables the connection, and the next deploy fails with `504 Gateway Timeout` on `airbyte_connection.connection`.
+
+The workload launcher may be stuck. Its pod stays `Running`, but its logs show only `PodSweeper` lines and no `LAUNCH` stages. Restart it:
+
+```shell
+kubectl rollout restart deploy/airbyte-<namespace>-workload-launcher -n <namespace>
+```
+
+Then deploy again so Terraform sets the connection back to `active`. A long stop can also cause the WAL monitor to drop the slot (see above).
+
+### Run `AirbyteDeployJob` again
+
+The old worker pod can take the job during a rollout and run it with the old image. If the worker logs have no `AirbyteDeployJob` lines after a deploy, or after you fix one of the problems above, add the job to the queue again from a web pod:
+
+```shell
+kubectl exec -n <namespace> <web-pod-name> -- bin/rails runner 'DfE::Analytics::Jobs::AirbyteDeployJob.perform_later'
+```
+
 ## Troubleshooting commands
 
 ### List Workload Identity Pools
