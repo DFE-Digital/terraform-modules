@@ -255,6 +255,40 @@ resource "kubernetes_ingress_v1" "main" {
   }
 }
 
+# Basic auth applies to the whole host, so the health check path needs its own
+# ingress without the auth annotations so that the platform health check can pass.
+resource "kubernetes_ingress_v1" "healthcheck" {
+  for_each = nonsensitive(var.basicauth_secret != null) && local.http_probe_enabled ? toset(local.hostnames) : toset([])
+
+  wait_for_load_balancer = true
+
+  metadata {
+    name      = "${each.value}-healthcheck"
+    namespace = var.namespace
+  }
+
+  spec {
+    ingress_class_name = "nginx"
+    rule {
+      host = each.value
+      http {
+        path {
+          path      = var.probe_path
+          path_type = "Exact"
+          backend {
+            service {
+              name = kubernetes_service.main[0].metadata[0].name
+              port {
+                number = kubernetes_service.main[0].spec[0].port[0].port
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 resource "kubernetes_pod_disruption_budget_v1" "main" {
   count = var.replicas > 1 ? 1 : 0
 
