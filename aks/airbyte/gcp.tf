@@ -14,7 +14,7 @@ data "azurerm_user_assigned_identity" "gcp_wif" {
 
 # data analytics service account
 data "google_service_account" "bqappender" {
-  count = var.gcp_bq_sa == null ? 0 : 1
+  count = local.use_bq_sa ? 1 : 0
 
   account_id = var.gcp_bq_sa
 }
@@ -54,7 +54,7 @@ resource "google_project_iam_member" "viewer" {
 }
 
 resource "google_project_iam_member" "bqappender" {
-  count = var.gcp_bq_sa == null ? 0 : 1
+  count = local.use_bq_sa ? 1 : 0
 
   project = data.google_project.main.project_id
   role    = "roles/bigquery.jobUser"
@@ -100,7 +100,7 @@ resource "google_bigquery_dataset_iam_member" "owner_internal" {
 }
 
 resource "google_bigquery_dataset_iam_member" "bqowner" {
-  count = var.gcp_bq_sa == null ? 0 : 1
+  count = local.use_bq_sa ? 1 : 0
 
   dataset_id = var.gcp_dataset == null ? google_bigquery_dataset.main[0].dataset_id : var.gcp_dataset
   role       = "roles/bigquery.dataOwner"
@@ -108,7 +108,7 @@ resource "google_bigquery_dataset_iam_member" "bqowner" {
 }
 
 resource "google_data_catalog_taxonomy_iam_member" "bqownerdc" {
-  count = var.gcp_bq_sa == null ? 0 : 1
+  count = local.use_bq_sa ? 1 : 0
 
   taxonomy = "projects/${data.google_project.main.project_id}/locations/${local.gcp_region}/taxonomies/${var.gcp_taxonomy_id}"
   role     = "roles/datacatalog.viewer"

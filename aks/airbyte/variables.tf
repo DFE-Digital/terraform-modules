@@ -118,7 +118,13 @@ variable "use_azure" {
 
 variable "gcp_bq_sa" {
   type        = string
-  description = "Name of BQ service account"
+  description = "Email of the app's BigQuery service account, usually module.dfe_analytics service_account_email"
+  default     = null
+}
+
+variable "gcp_bq_sa_enabled" {
+  type        = bool
+  description = "Grant gcp_bq_sa access to the dataset and taxonomy. Set to true when gcp_bq_sa is only known after apply, for example in a new review app. Default: true when gcp_bq_sa is set"
   default     = null
 }
 
@@ -170,6 +176,9 @@ variable "skip_policy_tags" {
 }
 
 locals {
+  # Known at plan time even when gcp_bq_sa is not, so the counts in gcp.tf stay valid
+  use_bq_sa = var.gcp_bq_sa_enabled != null ? var.gcp_bq_sa_enabled : var.gcp_bq_sa != null
+
   source_name      = "${var.azure_resource_prefix}-${var.service_short}-${var.environment}-pg-source"
   destination_name = "${var.azure_resource_prefix}-${var.service_short}-${var.environment}-bq-destination"
   connection_name  = "${var.azure_resource_prefix}-${var.service_short}-${var.environment}-airbyte-conn"

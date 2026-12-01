@@ -14,6 +14,10 @@ output "google_cloud_credentials" {
   description = "Credentials for Google workload identity federation"
   value       = local.gcp_credentials
 }
+output "service_account_email" {
+  description = "Email of the app's Google service account. Pass to the airbyte module as gcp_bq_sa."
+  value       = google_service_account.appender.email
+}
 output "variables_map" {
   description = "Map of environment variables required for dfe-analytics. Merge with application configuration secrets."
   value = {
