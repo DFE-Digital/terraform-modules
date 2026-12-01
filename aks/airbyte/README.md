@@ -374,7 +374,7 @@ Most services use the infrastructure Key Vault. For example:
 - RTT production: `s189p01-rtt-pd-kv`
 - ITTMS production: `s189p01-ittms-pd-inf-kv`
 
-Some services retrieve the Airbyte credentials from the application Key Vault. In those services, only `AIRBYTE-CLIENT-ID` and `AIRBYTE-CLIENT-SECRET` need to be added there.
+Keep one copy of each secret, in the infrastructure Key Vault. Terraform passes `AIRBYTE-CLIENT-ID` and `AIRBYTE-CLIENT-SECRET` to the application (step 12), so do not copy them into the application Key Vault. If that copy goes missing or out of date, the deploy job is discarded after one log line: nothing fails, but no policy tags are set.
 
 Add the following secrets:
 
@@ -382,7 +382,8 @@ Add the following secrets:
 - `AIRBYTE-CLIENT-SECRET`
 - `AIRBYTE-WORKSPACE-ID`
 - `AIRBYTE-REPLICATION-PASSWORD`
-- `AIRBYTE-BQ-SA`
+
+The BigQuery service account is not a secret. The `dfe_analytics` module creates it, and step 8 passes it to the Airbyte module.
 
 ### `AIRBYTE-CLIENT-ID`
 
@@ -411,20 +412,6 @@ The workspace ID is the section of the URL immediately before `/settings`.
 Generate a password for the PostgreSQL replication user.
 
 Follow the password standards used by the existing Airbyte-enabled services.
-
-### `AIRBYTE-BQ-SA`
-
-In Google Cloud, go to:
-
-```text
-IAM & Admin -> Service Accounts
-```
-
-Use the service account's complete email address.
-
-The service account names vary, but commonly begin with `app-wif`. If no service account exists for that environment, use the next environments service account.
-
-> **Review apps only:** use the review app's own service account instead. See [`AIRBYTE-BQ-SA` for review apps](#airbyte-bq-sa-for-review-apps). Other environments do not need this.
 
 ## 6. Configure PostgreSQL logical replication
 
@@ -579,7 +566,10 @@ module "airbyte" {
   cpu            = module.cluster_data.configuration_map.cpu_min
 
   use_azure = var.deploy_azure_backing_services
-  gcp_bq_sa = var.airbyte_enabled ? module.secrets.map.AIRBYTE-BQ-SA : null
+
+  # Each environment, and each review app, grants its own service account
+  gcp_bq_sa         = try(module.dfe_analytics[0].service_account_email, null)
+  gcp_bq_sa_enabled = var.enable_dfe_analytics_federated_auth
 }
 ```
 
@@ -588,6 +578,7 @@ The provider block and some variable names may already exist or may be implement
 - The secrets module may be named `infrastructure_secrets` (for example when it is declared with `key_vault_short = "inf"`) rather than `secrets`. Use whichever module reads the Key Vault holding the Airbyte secrets.
 - Services without `local.environment` should use `var.environment`. For review apps `var.environment` is `review-<PR number>`, so each review app gets its own dataset and Airbyte resources.
 - If the service has no dev/test Airbyte workspace secrets in place, `airbyte_enabled` must stay `false` for that environment, otherwise Terraform fails reading the Key Vault.
+- `gcp_bq_sa_enabled` must be a value known at plan time. In a new review app the service account is created in the same apply, so its email is not known until then. Without `gcp_bq_sa_enabled` the plan fails with `Invalid count argument`. Use `try()` because `module.dfe_analytics` usually has a `count`.
 - The GCP values (`gcp_taxonomy_id`, `gcp_policy_tag_id`, `gcp_keyring`, `gcp_key`) are often already set on the `dfe_analytics` module. Move them into shared `locals` and reference them from both modules.
 
 ## 9. Add the Airbyte variables and locals to Airbyte.tf
@@ -695,6 +686,8 @@ Merge the following into the service's secret environment variables, usually in 
     existing secrets
     },
     {
+      AIRBYTE_CLIENT_ID     = var.airbyte_enabled ? module.secrets.map.AIRBYTE-CLIENT-ID : null
+      AIRBYTE_CLIENT_SECRET = var.airbyte_enabled ? module.secrets.map.AIRBYTE-CLIENT-SECRET : null
       AIRBYTE_CONFIGURATION = var.airbyte_enabled ? jsonencode({
         SOURCE_ID      = module.airbyte[0].airbyte_source_id
         DESTINATION_ID = module.airbyte[0].airbyte_destination_id
@@ -703,18 +696,23 @@ Merge the following into the service's secret environment variables, usually in 
   })
 ```
 
-This makes the Airbyte resource IDs available to the application.
+This gives the application the Airbyte credentials and resource IDs. Values set here override the same keys in the application Key Vault.
 
 ## 13. Enable Airbyte in the Rails application (Rails services only)
 
-`BIGQUERY_AIRBYTE_DATASET` (step 11) must be set for the application to detect Airbyte. Enable it in `config/initializers/dfe_analytics.rb`, limited to the environments that run Airbyte:
+Enable it in `config/initializers/dfe_analytics.rb`. Terraform sets `BIGQUERY_AIRBYTE_DATASET` (step 11) only where Airbyte runs, so use it as the switch:
 
 ```ruby
-# Perform airbyte checks on startup and allow airbyte config generation
-config.airbyte_enabled = Rails.env.in?(%w[review]) && ENV["BIGQUERY_AIRBYTE_DATASET"].present?
+# Lets the policy tag job tag hidden PII columns in the Airbyte dataset.
+# Terraform sets BIGQUERY_AIRBYTE_DATASET only where Airbyte runs.
+config.airbyte_enabled = ENV["BIGQUERY_AIRBYTE_DATASET"].present?
 ```
 
-Add each environment to the list as Airbyte is rolled out to it.
+Do not use `Rails.env`. Some services run `RAILS_ENV=production` in every deployed environment.
+
+In dfe-analytics 1.16.4 the flag does two things: the policy tag job skips tagging when it is off, and entity setup runs when it is on even if database events are off.
+
+Database events still send the same rows to BigQuery unless you turn them off with `config.database_events_enabled = false`. Agree this with the analytics team.
 
 > .NET services do not use this initializer. See [.NET services](#net-services).
 
@@ -844,20 +842,8 @@ Things to know:
 - If the review app sets `create_bigquery_dataset` to `false`, the `dfe_analytics` module does not set the BigQuery and Workload Identity settings in the pod. Commands such as `DfE::Analytics::BigQueryApi.apply_policy_tags` then fail with a `ConfigurationError` listing the missing settings.
 - Make sure the repository's Workload Identity Pool binding for `Airbyte_workflow_IAM` exists (step 3.5), otherwise the deploy fails with `403`.
 - Use the `try()` provider pattern from step 7 so the review app can be deleted.
-
-### `AIRBYTE-BQ-SA` for review apps
-
-> **Review apps only.** In other environments the service account name does not change, so set `AIRBYTE-BQ-SA` once as in step 5.
-
-In a review app, `AIRBYTE-BQ-SA` must be the service account that the review app runs as. The `dfe_analytics` module creates one for each pull request, named `app-wif-<service_short>-pr-<PR number>`. The Airbyte module gives that account access to the dataset and taxonomy, and the worker uses it to set the policy tags. With any other account, the sync works but the tag job fails with `Permission bigquery.tables.get denied`.
-
-The account only exists after the review app is first deployed:
-
-1. Deploy the pull request with a higher environment service account in the `AIRBYTE-BQ-SA` secret.
-2. Set `AIRBYTE-BQ-SA` in the review infrastructure Key Vault to `app-wif-<service_short>-pr-<PR number>@<PROJECT_ID>.iam.gserviceaccount.com`.
-3. Deploy again.
-
-The secret holds one account, so change it for each pull request you test.
+- With step 8, each review app grants its own `app-wif-<service_short>-<environment>` service account, so review apps do not depend on each other.
+- Every review app with Airbyte adds a connection on the namespace's shared Airbyte server, plus a dataset and a service account, and its deploy depends on that server being up.
 
 ## Rollout order
 
