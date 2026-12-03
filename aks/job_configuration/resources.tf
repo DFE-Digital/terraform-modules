@@ -1,4 +1,7 @@
 locals {
+  # Kubernetes label values are limited to 63 characters
+  app_label = trim(substr("${var.service_name}-${var.environment}-${var.job_name}", 0, 63), "-")
+
   logit_annotations = var.enable_logit ? {
     "logit.io/send"        = "true"
     "fluentbit.io/exclude" = "true"
@@ -18,7 +21,7 @@ resource "kubernetes_job" "main" {
   spec {
     template {
       metadata {
-        labels      = merge({ app = "${var.service_name}-${var.environment}-${var.job_name}" }, local.gcp_wif_label)
+        labels      = merge({ app = local.app_label }, local.gcp_wif_label)
         annotations = local.logit_annotations
       }
 
