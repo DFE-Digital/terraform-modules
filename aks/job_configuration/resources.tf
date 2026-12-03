@@ -1,6 +1,12 @@
 locals {
-  # Job names are copied into the job-name label, which is limited to 63 characters
-  app_label = trim(substr("${var.service_name}-${var.environment}-${var.job_name}", 0, 63), "-")
+  # Job names are copied into the job-name label, which is limited to 63 characters.
+  # Only the service name is shortened, so the environment and job name stay readable.
+  name_suffix = "-${var.environment}-${var.job_name}"
+  app_label = (
+    length(local.name_suffix) < 63
+    ? "${trim(substr(var.service_name, 0, 63 - length(local.name_suffix)), "-")}${local.name_suffix}"
+    : trim(substr("${var.service_name}${local.name_suffix}", 0, 63), "-")
+  )
 
   logit_annotations = var.enable_logit ? {
     "logit.io/send"        = "true"
