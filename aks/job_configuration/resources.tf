@@ -1,5 +1,5 @@
 locals {
-  # Kubernetes label values are limited to 63 characters
+  # Job names are copied into the job-name label, which is limited to 63 characters
   app_label = trim(substr("${var.service_name}-${var.environment}-${var.job_name}", 0, 63), "-")
 
   logit_annotations = var.enable_logit ? {
@@ -14,7 +14,7 @@ locals {
 
 resource "kubernetes_job" "main" {
   metadata {
-    name      = "${var.service_name}-${var.environment}-${var.job_name}"
+    name      = local.app_label
     namespace = var.namespace
   }
 
