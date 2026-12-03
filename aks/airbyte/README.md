@@ -567,7 +567,7 @@ module "airbyte" {
 
   use_azure = var.deploy_azure_backing_services
 
-  # Each environment, and each review app, grants its own service account
+  # Use these two inputs in every environment when the service account is created by module.dfe_analytics
   gcp_bq_sa         = try(module.dfe_analytics[0].service_account_email, null)
   gcp_bq_sa_enabled = var.enable_dfe_analytics_federated_auth
 }
@@ -578,7 +578,8 @@ The provider block and some variable names may already exist or may be implement
 - The secrets module may be named `infrastructure_secrets` (for example when it is declared with `key_vault_short = "inf"`) rather than `secrets`. Use whichever module reads the Key Vault holding the Airbyte secrets.
 - Services without `local.environment` should use `var.environment`. For review apps `var.environment` is `review-<PR number>`, so each review app gets its own dataset and Airbyte resources.
 - If the service has no dev/test Airbyte workspace secrets in place, `airbyte_enabled` must stay `false` for that environment, otherwise Terraform fails reading the Key Vault.
-- `gcp_bq_sa_enabled` must be a value known at plan time. In a new review app the service account is created in the same apply, so its email is not known until then. Without `gcp_bq_sa_enabled` the plan fails with `Invalid count argument`. Use `try()` because `module.dfe_analytics` usually has a `count`.
+- If `module.dfe_analytics` creates the service account, use `gcp_bq_sa` and `gcp_bq_sa_enabled` as above in every environment, not only review. `gcp_bq_sa_enabled` must be a value known at plan time. The email is not known until the service account is created, which happens in the same apply for a new review app and for any full destroy and rebuild. Without `gcp_bq_sa_enabled` the plan fails with `Invalid count argument`. Use `try()` because `module.dfe_analytics` usually has a `count`. The flag must be `true` exactly when that module exists, because a `true` flag with a null `gcp_bq_sa` fails the service account lookup.
+- If the service account is not created by `module.dfe_analytics`, pass its email as `gcp_bq_sa` (for example from a secret) and leave `gcp_bq_sa_enabled` unset.
 - The GCP values (`gcp_taxonomy_id`, `gcp_policy_tag_id`, `gcp_keyring`, `gcp_key`) are often already set on the `dfe_analytics` module. Move them into shared `locals` and reference them from both modules.
 
 ## 9. Add the Airbyte variables and locals to Airbyte.tf
