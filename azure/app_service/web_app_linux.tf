@@ -11,13 +11,9 @@ resource "azurerm_linux_web_app" "main" {
   https_only                    = true
   virtual_network_subnet_id     = var.subnet_id
 
-  dynamic "identity" {
-    for_each = var.use_system_assigned_identity || var.use_user_assigned_identity ? [1] : []
-
-    content {
-      identity_ids = var.use_user_assigned_identity ? var.user_assigned_identity_ids : null
-      type         = var.use_system_assigned_identity ? (var.use_user_assigned_identity ? "SystemAssigned, UserAssigned" : "SystemAssigned") : "UserAssigned"
-    }
+  identity {
+    type         = var.identity_type
+    identity_ids = var.identity_type == "SystemAssigned" ? null : var.user_assigned_identity_ids
   }
 
   key_vault_reference_identity_id = local.key_vault_reference_identity_id

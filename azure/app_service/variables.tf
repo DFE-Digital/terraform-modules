@@ -221,8 +221,8 @@ variable "user_assigned_identity_ids" {
 variable "key_vault_reference_identity_id" {
   type        = string
   description = "The ID of the User Assigned Managed Identity to be used for Key Vault references. Defaults to System Assigned identity, then first user-assigned identity if not provided."
-  default     = null
 }
+
 
 variable "health_check_eviction_time_in_min" {
   type        = number
@@ -230,14 +230,13 @@ variable "health_check_eviction_time_in_min" {
   default     = 2
 }
 
-variable "use_system_assigned_identity" {
-  type        = bool
-  description = "Whether to use a System Assigned Managed Identity for the Web App."
-  default     = true
-}
+variable "identity_type" {
+  type        = string
+  description = "The managed identity type for the Web App: \"SystemAssigned\", \"UserAssigned\" or \"SystemAssigned, UserAssigned\"."
+  default     = "SystemAssigned"
 
-variable "use_user_assigned_identity" {
-  type        = bool
-  description = "Whether to use User Assigned Managed Identities for the Web App."
-  default     = false
+  validation {
+    condition     = contains(["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], var.identity_type)
+    error_message = "identity_type must be one of: \"SystemAssigned\", \"UserAssigned\", or \"SystemAssigned, UserAssigned\"."
+  }
 }
