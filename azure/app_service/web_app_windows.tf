@@ -20,6 +20,8 @@ resource "azurerm_windows_web_app" "main" {
     }
   }
 
+  key_vault_reference_identity_id = local.key_vault_reference_identity_id
+
   logs {
     detailed_error_messages = var.logs.detailed_error_messages
     failed_request_tracing  = var.logs.failed_request_tracing
