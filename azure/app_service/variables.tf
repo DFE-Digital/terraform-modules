@@ -218,6 +218,12 @@ variable "user_assigned_identity_ids" {
   default     = null
 }
 
+variable "key_vault_reference_identity_id" {
+  type        = string
+  description = "The ID of the User Assigned Managed Identity to be used for Key Vault references. Defaults to System Assigned identity, then first user-assigned identity if not provided."
+  default     = null
+}
+
 variable "health_check_eviction_time_in_min" {
   type        = number
   description = "The time in minutes after which an unhealthy instance will be evicted from the load balancer."
