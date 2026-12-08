@@ -12,11 +12,11 @@ resource "azurerm_linux_web_app" "main" {
   virtual_network_subnet_id     = var.subnet_id
 
   dynamic "identity" {
-    for_each = var.use_system_assigned_identity || var.use_user_assigned_identity ? [1] : []
+    for_each = var.identity_type != null ? [var.identity_type] : []
 
     content {
-      identity_ids = var.use_user_assigned_identity ? var.user_assigned_identity_ids : null
-      type         = var.use_system_assigned_identity ? (var.use_user_assigned_identity ? "SystemAssigned, UserAssigned" : "SystemAssigned") : "UserAssigned"
+      identity_ids = strcontains(identity.value, "UserAssigned") ? var.user_assigned_identity_ids : null
+      type         = identity.value
     }
   }
 
