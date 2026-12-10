@@ -230,14 +230,13 @@ variable "health_check_eviction_time_in_min" {
   default     = 2
 }
 
-variable "use_system_assigned_identity" {
-  type        = bool
-  description = "Whether to use a System Assigned Managed Identity for the Web App."
-  default     = true
-}
+variable "identity_type" {
+  type        = string
+  description = "The type of Managed Identity for the Web App. One of: \"SystemAssigned, UserAssigned\", \"SystemAssigned\", \"UserAssigned\". Set to null for no identity."
+  default     = null
 
-variable "use_user_assigned_identity" {
-  type        = bool
-  description = "Whether to use User Assigned Managed Identities for the Web App."
-  default     = false
+  validation {
+    condition     = var.identity_type == null || contains(["SystemAssigned, UserAssigned", "SystemAssigned", "UserAssigned"], coalesce(var.identity_type, "SystemAssigned"))
+    error_message = "identity_type must be null or one of \"SystemAssigned, UserAssigned\", \"SystemAssigned\" or \"UserAssigned\"."
+  }
 }
