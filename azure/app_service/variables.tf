@@ -233,7 +233,7 @@ variable "health_check_eviction_time_in_min" {
 variable "identity_type" {
   type        = string
   description = "The type of Managed Identity for the Web App. One of: \"SystemAssigned, UserAssigned\", \"SystemAssigned\", \"UserAssigned\". Set to null for no identity."
-  default     = "SystemAssigned"
+  default     = null
 
   validation {
     condition     = var.identity_type == null || contains(["SystemAssigned, UserAssigned", "SystemAssigned", "UserAssigned"], coalesce(var.identity_type, "SystemAssigned"))

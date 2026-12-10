@@ -61,7 +61,7 @@ locals {
   slot_logging_target_ids = var.app_type == "windows_web" || var.app_type == "web" ? { for k, v in azurerm_windows_web_app_slot.main : k => v.id } : var.app_type == "linux_web" ? { for k, v in azurerm_linux_web_app_slot.main : k => v.id } : {}
 
   # https://learn.microsoft.com/en-gb/azure/app-service/app-service-key-vault-references?tabs=azure-cli#access-vaults-with-a-user-assigned-identity
-  # If a Key Vault reference identity ID is provided, use it. Otherwise, if a system-assigned identity is used, use that, otherwise, if a user-assigned identity is used and only one is supplied use that, otherwise return error, and if no value supplied for identities  return null
+  # If a Key Vault reference identity ID is provided, use it. Otherwise, if a system-assigned identity is used that is used implicitly with no value assigned. If a user-assigned identity is used and only one is supplied use that, otherwise return error, and if no value supplied for identities  return null
   key_vault_reference_identity_id = var.key_vault_reference_identity_id != null ? var.key_vault_reference_identity_id : var.identity_type == null || strcontains(var.identity_type, "SystemAssigned") ? null : one(var.user_assigned_identity_ids)
 }
 
