@@ -75,7 +75,7 @@ deploy_job:
     ...
 ...
   steps:
-  - uses: google-github-actions/auth@v2
+  - uses: google-github-actions/auth@v3
     with:
       project_id: ${PROJECT_ID}
       workload_identity_provider: ${WORKLOAD_IDENTITY_POOL_PROVIDER_ID}

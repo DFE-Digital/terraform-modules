@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {ref: "${{ github.event.release.tag_name }}"}
-      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67
+      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67   # Pinned at v1.6.3
         with: {ref: stable}
 
   update-testing-tag:
@@ -25,5 +25,5 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {ref: "${{ github.event.release.tag_name }}"}
-      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67
+      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67   # Pinned at v1.6.3
         with: {ref: testing}
