@@ -22,7 +22,7 @@ locals {
     "azure.workload.identity/use" = "true"
   } : {}
 
-  basic_auth_annotations = var.basicauth_secret != null ? {
+  basic_auth_annotations = nonsensitive(var.basicauth_secret != null) ? {
     "nginx.ingress.kubernetes.io/auth-type"   = "basic"
     "nginx.ingress.kubernetes.io/auth-secret" = kubernetes_secret.basicauth_secret[0].metadata[0].name
     "nginx.ingress.kubernetes.io/auth-realm"  = "Authentication Required"
@@ -232,7 +232,7 @@ resource "kubernetes_ingress_v1" "main" {
   metadata {
     name        = each.value
     namespace   = var.namespace
-    annotations = var.basicauth_secret != null ? merge(local.basic_auth_annotations) : {}
+    annotations = local.basic_auth_annotations
   }
 
   spec {
