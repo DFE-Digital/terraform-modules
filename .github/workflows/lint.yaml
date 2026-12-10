@@ -7,8 +7,8 @@ jobs:
     name: Terraform Format
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.9.5"
       - name: Check formatting
@@ -18,8 +18,8 @@ jobs:
     name: Terraform Docs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: terraform-docs/gh-actions@v1.3.0
+      - uses: actions/checkout@v7
+      - uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # Pinned at v1.4.1
         with:
           find-dir: .
           fail-on-diff: true
@@ -34,6 +34,6 @@ jobs:
     name: YAML
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check formatting
-        uses: karancode/yamllint-github-action@v2.1.1
+        uses: karancode/yamllint-github-action@4052d365f09b8d34eb552c363d1141fd60e2aeb2   # Pinned at v3.0.0

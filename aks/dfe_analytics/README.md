@@ -127,7 +127,7 @@ Github action workflows use workload identity federation to authenticate to Goog
   ```
   steps:
   ...
-  - uses: google-github-actions/auth@v2
+  - uses: google-github-actions/auth@v
     with:
       project_id: teaching-qualifications
       workload_identity_provider: projects/708780292301/locations/global/workloadIdentityPools/check-childrens-barred-list/providers/check-childrens-barred-list
