@@ -202,3 +202,17 @@ variable "basicauth_secret" {
   description = "Basic auth secret"
   default     = null
 }
+
+variable "enable_network_policy" {
+  type        = bool
+  default     = false
+  description = "Whether to enable network policy for the deployment"
+  nullable    = false
+}
+
+variable "network_policy_name" {
+  type        = string
+  default     = null
+  description = "Name of the network policy to use"
+  nullable    = true
+}

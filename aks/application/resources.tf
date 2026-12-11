@@ -28,6 +28,10 @@ locals {
     "nginx.ingress.kubernetes.io/auth-realm"  = "Authentication Required"
   } : {}
 
+  network_policy_labels = var.enable_network_policy ? {
+    "network-policy" = var.network_policy_name
+  } : {}
+
   maintenance_service_port = 80
 }
 
