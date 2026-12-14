@@ -29,7 +29,7 @@ locals {
   } : {}
 
   network_policy_labels = var.enable_network_policy ? {
-    "networkpolicy/name" = var.network_policy_name
+    "networkpolicy/name" = "${var.network_policy_name}"
   } : {}
 
   maintenance_service_port = 80
@@ -56,8 +56,8 @@ resource "kubernetes_deployment" "main" {
 
     template {
       metadata {
-        labels      = merge({ app = local.app_name }, local.gcp_wif_label)
-        annotations = merge(local.prometheus_scrape_annotations, local.logit_annotations, local.network_policy_labels)
+        labels      = merge({ app = local.app_name }, local.gcp_wif_label, local.network_policy_labels)
+        annotations = merge(local.prometheus_scrape_annotations, local.logit_annotations)
       }
 
       spec {
