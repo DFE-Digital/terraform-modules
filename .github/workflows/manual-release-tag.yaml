@@ -25,7 +25,7 @@ jobs:
         with:
           ref: "${{ inputs.stable_sha }}"
 
-      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67
+      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67   # Pinned at v1.6.3
         with:
           ref: "stable"
 
@@ -37,6 +37,6 @@ jobs:
         with:
           ref: "${{ inputs.testing_sha }}"
 
-      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67
+      - uses: EndBug/latest-tag@8fcae8848c1e23fd8212258f69a9619bc62cad67   # Pinned at v1.6.3
         with:
           ref: "testing"
