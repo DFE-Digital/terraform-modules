@@ -100,6 +100,34 @@ resource "azurerm_cdn_frontdoor_firewall_policy" "rate_limit" {
     }
   }
 
+  # GOV.UK Notify sends callbacks from Ireland, which blockNonUK would block
+  dynamic "custom_rule" {
+    for_each = local.block_nonprod && var.notify_callback_path != null ? ["this"] : []
+    content {
+      name     = "NotifyCallbackAllow"
+      priority = 15
+      enabled  = "true"
+      type     = "MatchRule"
+      action   = "Allow"
+
+      match_condition {
+        match_variable = "RemoteAddr"
+        operator       = "GeoMatch"
+        match_values   = ["IE"]
+      }
+
+      # RequestUri may hold the path or the full URL, so match both
+      match_condition {
+        match_variable = "RequestUri"
+        operator       = "BeginsWith"
+        match_values = concat(
+          [var.notify_callback_path],
+          [for domain in azurerm_cdn_frontdoor_custom_domain.main : "https://${domain.host_name}${var.notify_callback_path}"]
+        )
+      }
+    }
+  }
+
   lifecycle { ignore_changes = [tags] }
 }
 

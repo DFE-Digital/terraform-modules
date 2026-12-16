@@ -51,6 +51,7 @@ No modules.
 | <a name="input_front_door_name"></a> [front\_door\_name](#input\_front\_door\_name) | n/a | `any` | n/a | yes |
 | <a name="input_host_name"></a> [host\_name](#input\_host\_name) | Origin host name ie domain to where front door sends the requests. It may not be used if all requests are redirected. | `string` | `"not-in-use.education.gov.uk"` | no |
 | <a name="input_multiple_hosted_zones"></a> [multiple\_hosted\_zones](#input\_multiple\_hosted\_zones) | n/a | `bool` | `false` | no |
+| <a name="input_notify_callback_path"></a> [notify\_callback\_path](#input\_notify\_callback\_path) | Path of the GOV.UK Notify callback endpoint, e.g. /notify/callback. When nonprod traffic is limited to the UK, requests to this path from Ireland are allowed and skip the other custom rules, including rate limits | `string` | `null` | no |
 | <a name="input_null_host_header"></a> [null\_host\_header](#input\_null\_host\_header) | The origin\_host\_header for the azurerm\_cdn\_frontdoor\_origin resource will be var.host\_name (if false) or null (if true). If null then the host name from the incoming request will be used. | `bool` | `false` | no |
 | <a name="input_rate_limit"></a> [rate\_limit](#input\_rate\_limit) | list of custom rate limit rules to apply | `list(any)` | `[]` | no |
 | <a name="input_rate_limit_max"></a> [rate\_limit\_max](#input\_rate\_limit\_max) | create a block rule that will limit any IP that goes above var.rate\_limit\_max over a 5 minute period | `number` | `null` | no |

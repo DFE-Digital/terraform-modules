@@ -95,3 +95,14 @@ variable "dont_block_nonprod" {
   default     = false
   description = "override to prevent nonprod traffic being limited to the UK"
 }
+
+variable "notify_callback_path" {
+  type        = string
+  default     = null
+  description = "Path of the GOV.UK Notify callback endpoint, e.g. /notify/callback. When nonprod traffic is limited to the UK, requests to this path from Ireland are allowed and skip the other custom rules, including rate limits"
+
+  validation {
+    condition     = var.notify_callback_path == null || can(regex("^/[^/]", var.notify_callback_path))
+    error_message = "notify_callback_path must start with / followed by a path, e.g. /notify/callback"
+  }
+}
