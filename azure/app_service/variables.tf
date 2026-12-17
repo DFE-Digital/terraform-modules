@@ -116,6 +116,8 @@ variable "application_stack" {
     tomcat_version      = optional(string)
     node_version        = optional(string)
     php_version         = optional(string)
+    docker_image_name   = optional(string)
+    docker_registry_url = optional(string)
   })
   description = "The application stack configuration for the Web App."
   default     = {}
