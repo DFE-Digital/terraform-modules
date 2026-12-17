@@ -5,8 +5,10 @@ resource "azurerm_linux_web_app" "main" {
   location            = data.azurerm_resource_group.main.location
   resource_group_name = data.azurerm_resource_group.main.name
   service_plan_id     = var.service_plan_id
-  # app_settings                  = local.app_settings
-  app_settings                  = local.effective_app_settings
+  app_settings = {
+    for key, value in local.effective_app_settings :
+    replace(key, ":", "__") => value
+  }
   public_network_access_enabled = var.public_network_access_enabled
   https_only                    = true
   virtual_network_subnet_id     = var.subnet_id
@@ -38,19 +40,17 @@ resource "azurerm_linux_web_app" "main" {
   }
 
   site_config {
-    always_on                         = var.always_on
-    ftps_state                        = var.ftps_state
-    health_check_path                 = var.health_check_path
-    http2_enabled                     = true
-    minimum_tls_version               = "1.2"
-    remote_debugging_enabled          = false
-    vnet_route_all_enabled            = true
-    worker_count                      = var.worker_count
-    health_check_eviction_time_in_min = var.health_check_eviction_time_in_min
+    always_on                = var.always_on
+    ftps_state               = var.ftps_state
+    health_check_path        = var.health_check_path
+    http2_enabled            = true
+    minimum_tls_version      = "1.2"
+    remote_debugging_enabled = false
+    vnet_route_all_enabled   = true
+    worker_count             = var.worker_count
     application_stack {
-      dotnet_version = try(var.application_stack.dotnet_version, null)
-      node_version   = try(var.application_stack.node_version, null)
-      php_version    = try(var.application_stack.php_version, null)
+      docker_image_name   = try(var.application_stack.docker_image_name, null)
+      docker_registry_url = try(var.application_stack.docker_registry_url, null)
     }
   }
 
@@ -73,30 +73,30 @@ resource "azurerm_linux_web_app_slot" "main" {
   name           = each.key
   app_service_id = azurerm_linux_web_app.main[0].id
 
-  app_settings = merge(
-    local.effective_app_settings,
-    each.value.app_settings,
-    local.slot_environment_settings[each.key]
-  )
+  app_settings = {
+    for key, value in merge(
+      local.effective_app_settings,
+      each.value.app_settings,
+      local.slot_environment_settings[each.key]
+    ) :
+    replace(key, ":", "__") => value
+  }
 
   https_only = true
 
   site_config {
-    always_on                         = var.always_on
-    ftps_state                        = var.ftps_state
-    health_check_path                 = var.health_check_path
-    http2_enabled                     = true
-    minimum_tls_version               = "1.2"
-    remote_debugging_enabled          = false
-    vnet_route_all_enabled            = true
-    worker_count                      = var.worker_count
-    health_check_eviction_time_in_min = var.health_check_eviction_time_in_min
+    always_on                = var.always_on
+    ftps_state               = var.ftps_state
+    health_check_path        = var.health_check_path
+    http2_enabled            = true
+    minimum_tls_version      = "1.2"
+    remote_debugging_enabled = false
+    vnet_route_all_enabled   = true
+    worker_count             = var.worker_count
 
     application_stack {
-      dotnet_version = try(var.application_stack.dotnet_version, null)
-      java_version   = try(var.application_stack.java_version, null)
-      node_version   = try(var.application_stack.node_version, null)
-      php_version    = try(var.application_stack.php_version, null)
+      docker_image_name   = try(var.application_stack.docker_image_name, null)
+      docker_registry_url = try(var.application_stack.docker_registry_url, null)
     }
   }
 
